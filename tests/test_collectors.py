@@ -1,6 +1,8 @@
 import unittest
+from datetime import datetime, timedelta, timezone
 
-from energy_briefing.collectors import _LawNoticeParser, parse_rss
+from energy_briefing.collectors import _LawNoticeParser, is_recent, parse_rss
+from energy_briefing.models import SourceItem
 
 
 class CollectorTests(unittest.TestCase):
@@ -31,6 +33,42 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0].source, "中央社即時新聞 科技新聞")
         self.assertEqual(items[0].description, "電網更新 儲能")
+
+    def test_energy_administration_bulletin_is_a_policy_notice(self) -> None:
+        xml = '''<rss version="2.0"><channel>
+            <title>經濟部能源署 - 公布欄 - RSS</title>
+            <item>
+                <title>再生能源發電設備公告</title>
+                <link>https://energy.example.tw/notice</link>
+                <description><![CDATA[設備相關公告內容]]></description>
+                <pubDate>Tue, 29 Dec 2026 01:00:00 GMT</pubDate>
+            </item>
+        </channel></rss>'''.encode("utf-8")
+
+        items = parse_rss(xml, "https://energy.example.tw/feed")
+
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].category, "政策公告")
+
+    def test_recent_window_includes_weekly_official_updates(self) -> None:
+        now = datetime.now(timezone.utc)
+        recent = SourceItem(
+            title="能源新聞",
+            url="https://example.tw/recent",
+            source="官方 RSS",
+            category="中央新聞",
+            published_at=(now - timedelta(days=6)).isoformat(),
+        )
+        stale = SourceItem(
+            title="能源新聞",
+            url="https://example.tw/stale",
+            source="官方 RSS",
+            category="中央新聞",
+            published_at=(now - timedelta(days=8)).isoformat(),
+        )
+
+        self.assertTrue(is_recent(recent))
+        self.assertFalse(is_recent(stale))
 
 
 if __name__ == "__main__":

@@ -117,6 +117,7 @@ def _clean_description(value: str) -> str:
 def parse_rss(xml_content: bytes, feed_url: str) -> list[SourceItem]:
     root = ElementTree.fromstring(xml_content)
     feed_source = root.findtext("./channel/title") or "新聞 RSS"
+    category = "政策公告" if "公布欄" in feed_source else "中央新聞"
     items: list[SourceItem] = []
     for entry in root.findall(".//item"):
         title = (entry.findtext("title") or "").strip()
@@ -137,7 +138,7 @@ def parse_rss(xml_content: bytes, feed_url: str) -> list[SourceItem]:
                 title=title,
                 url=link,
                 source=source.strip(),
-                category="新聞",
+                category=category,
                 published_at=published,
                 description=_clean_description(entry.findtext("description") or ""),
             )
@@ -149,7 +150,7 @@ def collect_rss_feed(feed_url: str) -> list[SourceItem]:
     return parse_rss(_read_url(feed_url), feed_url)
 
 
-def is_recent(item: SourceItem, hours: int = 48) -> bool:
+def is_recent(item: SourceItem, hours: int = 168) -> bool:
     if not item.published_at:
         return True
     try:

@@ -5,8 +5,8 @@
 ## 目前來源
 
 - 法規：法務部全國法規資料庫「最新訊息」頁，依能源關鍵字篩選。該資料庫說明法規整編資料每週更新，並非即時法規公告；原始主管機關公告仍是最終依據。
-- 新聞：MVP 預設使用中央社官方 RSS 的「產經證券」與「科技」分類，並依能源關鍵字篩選。中央社 RSS 規範限個人、非營利組織的非商業用途，且需標示「中央社」；PDF 來源清單會保留來源名稱與原文連結。若用途不符合該規範，請先取得授權或換用允許再利用的來源。
-- 地方政策：法規動態包含資料庫列出的地方法規；地方政府新聞可再加入其官方 RSS。
+- 中央新聞與公告：MVP 使用經濟部能源署官方 RSS「焦點新聞」與「公布欄」，依能源關鍵字篩選；後者只列標題含能源關鍵字的公告。PDF 會保留來源名稱與原文連結。
+- 地方政策：法規動態包含法務部資料庫列出的地方法規；各縣市政府官方公告尚未納入，後續可逐一驗證並加入 RSS。
 
 ## 先備條件
 
@@ -27,7 +27,7 @@ Copy-Item .env.example .env
 
 編輯 `.env`：
 
-- `NEWS_FEEDS`：預設已放入中央社產經與科技 RSS；多個網址以分號分隔。中央社官方 RSS 使用規範見[RSS服務頁](https://www.cna.com.tw/about/rss.aspx)。
+- `NEWS_FEEDS`：預設使用能源署焦點新聞與公布欄 RSS；多個網址以分號分隔。可在確認來源格式與使用規範後自行增減。
 - `LINE_CHANNEL_ACCESS_TOKEN`：LINE Developers Console 的 channel access token。LINE API 不接受 PDF 檔案訊息，因此報告會放在公開 GitHub repository，LINE 收到摘要與下載連結。
 - `GITHUB_TOKEN`、`GITHUB_REPOSITORY`：公開 repository 的上傳憑證及 `owner/repository`。
 - `OLLAMA_MODEL`：改成已下載的本機模型名稱。
@@ -53,5 +53,5 @@ uv run python -m energy_briefing
 ## 注意事項
 
 - 每日來源抓取、摘要與 PDF 產生都在本機執行；只有 PDF 會上傳至公開 GitHub repository，LINE 會收到公開連結。
-- 法規來源頁面、RSS 格式或政策可能變更；每日分析不是法律意見，也不保證涵蓋所有能源公告。
+- 法規來源頁面、RSS 格式或政策可能變更；中央官方 RSS 可能非每日更新，報告納入最近 7 日的項目。每日分析不是法律意見，也不保證涵蓋所有能源公告。
 - 本機第一次執行若未安裝 Python、Ollama 模型或尚未設定 LINE/GitHub 憑證，流程不會完整送出。
