@@ -11,7 +11,7 @@
 ## 先備條件
 
 - Windows 電腦每日執行時需開機、登入並可連網。
-- Python 3.10 或更新版本。
+- Python 3.10 或更新版本，以及 [uv](https://docs.astral.sh/uv/)。
 - 安裝 Ollama，啟動服務並下載繁體中文能力合適的模型，例如 `ollama pull qwen2.5:7b`。模型由本機執行，不需模型 API key；下載大小與推論速度依模型而異。
 - LINE Official Account 已啟用 Messaging API，並取得 channel access token。
 - 一個**公開** GitHub repository，以及具該 repository `Contents: Read and write` 權限的 fine-grained token。每日 PDF 會公開可讀，任何取得連結的人都能開啟。
@@ -21,8 +21,7 @@
 在專案根目錄執行：
 
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
+uv sync --python 3.12
 Copy-Item .env.example .env
 ```
 
@@ -36,13 +35,13 @@ Copy-Item .env.example .env
 第一次先測試本機收集與產檔，不會上傳或發送：
 
 ```powershell
-.\.venv\Scripts\python.exe -m energy_briefing --dry-run
+uv run python -m energy_briefing --dry-run
 ```
 
 確認後執行一次正式流程：
 
 ```powershell
-.\.venv\Scripts\python.exe -m energy_briefing
+uv run python -m energy_briefing
 ```
 
 成功後可執行 `scripts\register_task.ps1`，預設每天上午 7:30（本機時間）執行。任務需以互動登入使用者執行，Ollama 服務也必須可用。日誌寫入 `logs\agent.log`，已發布項目以 SQLite 記錄於 `data\seen.sqlite3`。

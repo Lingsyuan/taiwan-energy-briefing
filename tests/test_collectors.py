@@ -19,12 +19,12 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(parser.items[0].url, "https://law.moj.gov.tw/LawContent.aspx?id=1")
 
     def test_rss_parser_extracts_source_and_strips_html(self) -> None:
-        xml = b'''<rss version="2.0"><channel><title>中央社即時新聞 科技新聞</title><item>
+        xml = '''<rss version="2.0"><channel><title>中央社即時新聞 科技新聞</title><item>
             <title>台灣電網新增儲能設施</title>
             <link>https://news.example.tw/energy</link>
             <description><![CDATA[<p>電網更新 <b>儲能</b></p>]]></description>
             <pubDate>Tue, 29 Dec 2026 01:00:00 GMT</pubDate>
-        </item></channel></rss>'''
+        </item></channel></rss>'''.encode("utf-8")
 
         items = parse_rss(xml, "https://feed.example.tw/rss")
 
