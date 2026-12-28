@@ -25,7 +25,7 @@ uv sync --python 3.12
 Copy-Item .env.example .env
 ```
 
-若要手動啟動本機 AI 服務，雙擊 `scripts\start_ollama.cmd`。它會先檢查 Ollama API；若服務尚未啟動，便開啟 Ollama，並確認 `qwen2.5:7b` 模型是否已安裝。
+雙擊 `scripts\start_workflow.cmd` 可一鍵啟動整套每日流程：確認 Ollama API 與 `qwen2.5:7b` 模型可用，並啟用「Taiwan Energy Briefing」排程。此操作不會立即發送 LINE；排程會在設定時間執行。若只要啟動 Ollama，雙擊 `scripts\start_ollama.cmd`。
 
 編輯 `.env`：
 

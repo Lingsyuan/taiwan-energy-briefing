@@ -1,19 +1,22 @@
 @echo off
 setlocal
 
+set "NO_PAUSE="
+if /I "%~1"=="--no-pause" set "NO_PAUSE=1"
+
 set "OLLAMA_DIR=%LOCALAPPDATA%\Programs\Ollama"
 set "OLLAMA_APP=%OLLAMA_DIR%\ollama app.exe"
 set "OLLAMA_CLI=%OLLAMA_DIR%\ollama.exe"
 
 if not exist "%OLLAMA_APP%" (
     echo Ollama app not found: "%OLLAMA_APP%"
-    pause
+    if not defined NO_PAUSE pause
     exit /b 1
 )
 
 if not exist "%OLLAMA_CLI%" (
     echo Ollama CLI not found: "%OLLAMA_CLI%"
-    pause
+    if not defined NO_PAUSE pause
     exit /b 1
 )
 
@@ -32,7 +35,7 @@ if not errorlevel 1 goto ready
 if %attempts% lss 30 goto wait_for_api
 
 echo Ollama did not become ready within 60 seconds.
-pause
+if not defined NO_PAUSE pause
 exit /b 1
 
 :ready
@@ -43,7 +46,7 @@ if errorlevel 1 (
 ) else (
     echo Model qwen2.5:7b is installed.
 )
-pause
+if not defined NO_PAUSE pause
 exit /b 0
 
 :check_api
