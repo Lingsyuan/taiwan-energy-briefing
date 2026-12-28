@@ -53,8 +53,8 @@ def publish_pdf(
         if error.code != 404:
             raise
 
-    result = _github_request(contents_url, token, payload)
-    download_url = result.get("content", {}).get("download_url")
-    if not download_url:
-        raise RuntimeError("GitHub uploaded the PDF but did not return a download URL.")
-    return download_url
+    _github_request(contents_url, token, payload)
+    return (
+        f"https://github.com/{repository}/blob/{quote(branch, safe='')}/"
+        f"{quote(relative_path, safe='/')}"
+    )

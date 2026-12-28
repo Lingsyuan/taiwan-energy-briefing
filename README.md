@@ -28,7 +28,7 @@ Copy-Item .env.example .env
 編輯 `.env`：
 
 - `NEWS_FEEDS`：預設使用能源署焦點新聞與公布欄 RSS；多個網址以分號分隔。可在確認來源格式與使用規範後自行增減。
-- `LINE_CHANNEL_ACCESS_TOKEN`：LINE Developers Console 的 channel access token。LINE API 不接受 PDF 檔案訊息，因此報告會放在公開 GitHub repository，LINE 收到摘要與下載連結。
+- `LINE_CHANNEL_ACCESS_TOKEN`：LINE Developers Console 的 channel access token。LINE API 不接受 PDF 檔案訊息，因此報告會放在公開 GitHub repository，LINE 收到摘要與 GitHub PDF 預覽頁連結。
 - `GITHUB_TOKEN`、`GITHUB_REPOSITORY`：公開 repository 的上傳憑證及 `owner/repository`。
 - `OLLAMA_MODEL`：改成已下載的本機模型名稱。
 
@@ -48,7 +48,7 @@ uv run python -m energy_briefing
 
 ## LINE 計費與限制
 
-本工具使用 LINE Messaging API 的 broadcast endpoint，會傳給該官方帳號的好友。主動廣播依收件人數計入官方帳號月訊息額度；免費額度與超額收費依台灣帳號當下方案而異，請在 LINE Official Account Manager 確認。LINE Messaging API 沒有 PDF 附件訊息類型，所以使用下載連結。
+本工具使用 LINE Messaging API 的 broadcast endpoint，會傳給該官方帳號的好友。主動廣播依收件人數計入官方帳號月訊息額度；免費額度與超額收費依台灣帳號當下方案而異，請在 LINE Official Account Manager 確認。LINE Messaging API 沒有 PDF 附件訊息類型，所以使用公開 GitHub PDF 預覽頁連結。
 
 ## 注意事項
 
