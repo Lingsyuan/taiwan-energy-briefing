@@ -25,6 +25,8 @@ uv sync --python 3.12
 Copy-Item .env.example .env
 ```
 
+若要手動啟動本機 AI 服務，雙擊 `scripts\start_ollama.cmd`。它會先檢查 Ollama API；若服務尚未啟動，便開啟 Ollama，並確認 `qwen2.5:7b` 模型是否已安裝。
+
 編輯 `.env`：
 
 - `NEWS_FEEDS`：預設使用能源署焦點新聞與公布欄 RSS；多個網址以分號分隔。可在確認來源格式與使用規範後自行增減。
