@@ -1,0 +1,51 @@
+import json
+from urllib.request import Request, urlopen
+
+from energy_briefing.models import SourceItem
+
+
+def summarize(items: list[SourceItem], ollama_url: str, model: str) -> str:
+    if not items:
+        return "今日監測時段內，未發現符合關鍵字的新增法規或新聞。"
+
+    source_lines = []
+    for index, item in enumerate(items, start=1):
+        details = f"\n摘要片段：{item.description[:500]}" if item.description else ""
+        source_lines.append(
+            f"[{index}] 類別：{item.category}\n日期：{item.published_at or '未提供'}"
+            f"\n來源：{item.source}\n標題：{item.title}{details}\n網址：{item.url}"
+        )
+
+    prompt = """你是台灣能源政策與法規研究助理。請用繁體中文整理下列公開來源。
+只可根據提供的資料，不可補造事實、法規效力、日期或因果關係。法規草案、預告、已發布規定必須明確區分；不確定時直說不確定。新聞摘要須改寫，不要逐字抄錄來源。每項結論以 [編號] 標註依據。
+輸出格式：
+一、今日重點（最多 3 點）
+二、法規與政策狀態（列出目前階段及可能影響；資料不足就註明）
+三、能源新聞與觀察（區分報導事實與分析）
+四、後續值得追蹤（最多 3 點）
+最後提醒：本報告為資訊整理，法規狀態請以主管機關原文為準。
+
+來源資料：
+""" + "\n\n".join(source_lines)
+
+    payload = json.dumps(
+        {"model": model, "prompt": prompt, "stream": False}, ensure_ascii=False
+    ).encode("utf-8")
+    request = Request(
+        f"{ollama_url}/api/generate",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=300) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except OSError as error:
+        raise RuntimeError(
+            f"Cannot reach Ollama at {ollama_url}; start Ollama and verify the model '{model}'."
+        ) from error
+
+    answer = result.get("response", "").strip()
+    if not answer:
+        raise RuntimeError("Ollama returned an empty summary.")
+    return answer
