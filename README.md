@@ -25,7 +25,7 @@ uv sync --python 3.12
 Copy-Item .env.example .env
 ```
 
-雙擊 `scripts\start_workflow.cmd` 可一鍵啟動整套每日流程：確認 Ollama API 與 `qwen2.5:7b` 模型可用，並啟用「Taiwan Energy Briefing」排程。此操作不會立即發送 LINE；排程會在設定時間執行。若只要啟動 Ollama，雙擊 `scripts\start_ollama.cmd`。
+雙擊 `scripts\start_workflow.cmd` 可一鍵啟動整套每日流程：確認 Ollama API 與 `qwen2.5:7b` 模型可用，並啟用報告準備與 LINE 發送兩個排程。此操作不會立即發送 LINE；排程會在設定時間執行。若只要啟動 Ollama，雙擊 `scripts\start_ollama.cmd`。
 
 編輯 `.env`：
 
@@ -46,9 +46,9 @@ uv run python -m energy_briefing --dry-run
 uv run python -m energy_briefing
 ```
 
-成功後可執行 `scripts\register_task.ps1`，預設每天上午 8:00（本機時間）執行。任務需以互動登入使用者執行，Ollama 服務也必須可用。日誌寫入 `logs\agent.log`，已發布項目以 SQLite 記錄於 `data\seen.sqlite3`。
+成功後可執行 `scripts\register_task.ps1`，預設每天上午 7:00 先抓資料、分析並產生 PDF，上午 8:00 再上傳及發送完整摘要到 LINE（本機時間）。若 8:00 時報告仍在產生，發送工作會等待準備完成後再送出。任務需以互動登入使用者執行，Ollama 服務也必須可用。日誌寫入 `logs\agent.log`，已發布項目以 SQLite 記錄於 `data\seen.sqlite3`。
 
-同一天若已產生報告、之後重跑又沒有新項目，流程會保留原報告並略過重複 LINE 發送；新的一天即使沒有新項目，仍會產生清楚標示「本期無新增」的報告。
+同一天若已產生報告、之後重跑又沒有新項目，流程會保留原報告並略過重複 LINE 發送；若當天有新項目，則更新同一份 PDF 並保留該日先前收錄的所有項目。新的一天即使沒有新項目，仍會產生清楚標示「本期無新增」的報告。
 
 ## LINE 計費與限制
 
