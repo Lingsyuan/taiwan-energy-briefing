@@ -30,6 +30,22 @@ if errorlevel 1 (
     goto failed
 )
 
+schtasks /Query /TN "Taiwan Energy Briefing Webhook" >nul 2>&1
+if not errorlevel 1 (
+    schtasks /Change /TN "Taiwan Energy Briefing Webhook" /ENABLE >nul
+    if errorlevel 1 (
+        echo Could not enable the LINE webhook task.
+        goto failed
+    )
+    schtasks /Run /TN "Taiwan Energy Briefing Webhook" >nul
+    if errorlevel 1 (
+        echo Could not start the LINE webhook task.
+        goto failed
+    )
+) else (
+    echo LINE follow webhook is not registered; daily reports remain enabled.
+)
+
 echo.
 echo Ollama is ready and the daily Taiwan Energy Briefing workflow is enabled.
 powershell.exe -NoProfile -Command "$prepare = Get-ScheduledTaskInfo -TaskName 'Taiwan Energy Briefing Prepare'; $send = Get-ScheduledTaskInfo -TaskName 'Taiwan Energy Briefing'; Write-Output ('Next preparation: ' + $prepare.NextRunTime); Write-Output ('Next LINE delivery: ' + $send.NextRunTime)"
