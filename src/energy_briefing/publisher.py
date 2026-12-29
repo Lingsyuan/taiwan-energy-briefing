@@ -25,6 +25,26 @@ def _github_request(url: str, token: str, payload: dict | None = None) -> dict:
         return json.loads(body.decode("utf-8")) if body else {}
 
 
+def pdf_preview_url(
+    repository: str, branch: str, reports_path: str, report_date: str
+) -> str:
+    relative_path = f"{reports_path}/{report_date}.pdf"
+    return (
+        f"https://github.com/{repository}/blob/{quote(branch, safe='')}/"
+        f"{quote(relative_path, safe='/')}"
+    )
+
+
+def pdf_raw_url(
+    repository: str, branch: str, reports_path: str, report_date: str
+) -> str:
+    relative_path = f"{reports_path}/{report_date}.pdf"
+    return (
+        f"https://raw.githubusercontent.com/{repository}/"
+        f"{quote(branch, safe='')}/{quote(relative_path, safe='/')}"
+    )
+
+
 def publish_pdf(
     pdf_path: Path,
     report_date: str,
@@ -54,7 +74,4 @@ def publish_pdf(
             raise
 
     _github_request(contents_url, token, payload)
-    return (
-        f"https://github.com/{repository}/blob/{quote(branch, safe='')}/"
-        f"{quote(relative_path, safe='/')}"
-    )
+    return pdf_preview_url(repository, branch, reports_path, report_date)

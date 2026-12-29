@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from energy_briefing.publisher import publish_pdf
+from energy_briefing.publisher import pdf_raw_url, publish_pdf
 
 
 class PublisherTests(unittest.TestCase):
@@ -32,6 +32,13 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(
             url,
             "https://github.com/owner/repository/blob/main/reports/2026-12-29.pdf",
+        )
+
+    def test_builds_github_raw_download_url(self) -> None:
+        self.assertEqual(
+            pdf_raw_url("owner/repository", "main", "reports", "2026-12-29"),
+            "https://raw.githubusercontent.com/owner/repository/main/"
+            "reports/2026-12-29.pdf",
         )
 
 

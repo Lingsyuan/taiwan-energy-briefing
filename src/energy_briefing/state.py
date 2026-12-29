@@ -47,6 +47,14 @@ class ItemState:
             )
             """
         )
+        self.connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS processed_line_webhook_events (
+                event_id TEXT PRIMARY KEY,
+                processed_at TEXT NOT NULL
+            )
+            """
+        )
 
     def contains(self, item: SourceItem) -> bool:
         result = self.connection.execute(
@@ -145,7 +153,7 @@ class ItemState:
         if row is None:
             return None
         status, error, summary, current_json, report_json = row
-        if status != "ready":
+        if status not in {"ready", "sent"}:
             return status, error or "", None
         return (
             status,
@@ -157,6 +165,46 @@ class ItemState:
                 report_items=[SourceItem(**item) for item in json.loads(report_json)],
             ),
         )
+
+    def latest_prepared_report(self) -> PreparedReport | None:
+        row = self.connection.execute(
+            """
+            SELECT report_date, summary, current_items, report_items
+            FROM prepared_reports
+            WHERE status = 'sent'
+              AND summary IS NOT NULL
+              AND current_items IS NOT NULL
+              AND report_items IS NOT NULL
+            ORDER BY report_date DESC
+            LIMIT 1
+            """
+        ).fetchone()
+        if row is None:
+            return None
+        report_date, summary, current_json, report_json = row
+        return PreparedReport(
+            report_date=report_date,
+            summary=summary,
+            current_items=[SourceItem(**item) for item in json.loads(current_json)],
+            report_items=[SourceItem(**item) for item in json.loads(report_json)],
+        )
+
+    def has_processed_webhook_event(self, event_id: str) -> bool:
+        row = self.connection.execute(
+            "SELECT 1 FROM processed_line_webhook_events WHERE event_id = ?",
+            (event_id,),
+        ).fetchone()
+        return row is not None
+
+    def mark_webhook_event_processed(self, event_id: str, processed_at: str) -> None:
+        self.connection.execute(
+            """
+            INSERT OR IGNORE INTO processed_line_webhook_events (event_id, processed_at)
+            VALUES (?, ?)
+            """,
+            (event_id, processed_at),
+        )
+        self.connection.commit()
 
     def mark_preparation_skipped(self, report_date: str) -> None:
         self.connection.execute(
