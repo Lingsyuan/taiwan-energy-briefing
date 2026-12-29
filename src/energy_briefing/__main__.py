@@ -8,13 +8,23 @@ from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 
 from energy_briefing.analysis import summarize
-from energy_briefing.collectors import collect_law_notices, collect_rss_feed, is_recent
+from energy_briefing.collectors import (
+    collect_law_notices,
+    collect_news_page,
+    collect_rss_feed,
+    is_recent,
+    without_recruitment_notices,
+)
 from energy_briefing.config import Settings
-from energy_briefing.line import broadcast_report
+from energy_briefing.line import broadcast_report, push_message
 from energy_briefing.models import SourceItem
-from energy_briefing.publisher import publish_pdf
+from energy_briefing.publisher import pdf_preview_url, pdf_raw_url, publish_pdf
 from energy_briefing.report import create_pdf
 from energy_briefing.state import ItemState, PreparedReport, merge_report_items
+
+LINE_TEST_MESSAGE = (
+    "這是一則台灣能源日報的單一好友測試訊息，用來確認 LINE 通知可正常送達。"
+)
 
 
 def _should_skip_duplicate_delivery(
@@ -41,10 +51,21 @@ def _collect_current_items(settings: Settings) -> list[SourceItem]:
         except Exception:
             logging.exception("Failed to collect news feed: %s", feed_url)
 
+    for page_url in settings.news_pages:
+        try:
+            collected.extend(collect_news_page(page_url))
+            successful_sources += 1
+        except Exception:
+            logging.exception("Failed to collect news page: %s", page_url)
+
     if not successful_sources:
         raise RuntimeError("All configured source collectors failed; refusing to publish an empty report.")
 
-    unique_items = {item.key: item for item in collected if is_recent(item)}
+    unique_items = {
+        item.key: item
+        for item in without_recruitment_notices(collected)
+        if is_recent(item)
+    }
     return list(unique_items.values())
 
 
@@ -63,7 +84,7 @@ def _prepare_report(
         logging.info("Collected %d recent items; %d are new", len(current_items), len(new_items))
 
         pdf_path = settings.reports_path / f"{report_date}.pdf"
-        report_items = state.report_items(report_date)
+        report_items = without_recruitment_notices(state.report_items(report_date))
         if not report_items:
             first_seen_urls = state.first_seen_on(report_date)
             report_items = [item for item in current_items if item.key in first_seen_urls]
@@ -122,11 +143,62 @@ def _deliver_prepared_report(
         settings.github_branch,
         settings.github_reports_path,
     )
-    broadcast_report(prepared.summary, pdf_url, settings.line_channel_access_token)
+    raw_url = pdf_raw_url(
+        settings.github_repository,
+        settings.github_branch,
+        settings.github_reports_path,
+        report_date,
+    )
+    broadcast_report(
+        prepared.summary,
+        pdf_url,
+        raw_url,
+        settings.line_channel_access_token,
+    )
     state.add(prepared.current_items, datetime.now(ZoneInfo("Asia/Taipei")).isoformat())
     state.add_report_items(report_date, prepared.report_items)
     state.mark_preparation_sent(report_date)
     logging.info("Published report and sent LINE broadcast: %s", pdf_url)
+
+
+def _resend_today(
+    settings: Settings, state: ItemState, report_date: str
+) -> None:
+    preparation = state.preparation(report_date)
+    if preparation is None:
+        raise RuntimeError(
+            f"No cached report is available for {report_date}; prepare the report first."
+        )
+
+    status, error, prepared = preparation
+    if status == "ready" and prepared is not None:
+        _deliver_prepared_report(settings, state, report_date, prepared)
+        return
+    if status == "sent" and prepared is not None:
+        settings.validate_line_delivery()
+        broadcast_report(
+            prepared.summary,
+            pdf_preview_url(
+                settings.github_repository,
+                settings.github_branch,
+                settings.github_reports_path,
+                report_date,
+            ),
+            pdf_raw_url(
+                settings.github_repository,
+                settings.github_branch,
+                settings.github_reports_path,
+                report_date,
+            ),
+            settings.line_channel_access_token,
+        )
+        logging.info("Re-sent today's cached summary to LINE without rebuilding the report")
+        return
+    if status == "failed":
+        raise RuntimeError(f"Today's report preparation failed: {error}")
+    raise RuntimeError(
+        f"Today's cached report is not ready to send (status: {status})."
+    )
 
 
 def _send_prepared_report(
@@ -179,14 +251,44 @@ def main() -> None:
         action="store_true",
         help="Wait for today's prepared report, then upload and send it.",
     )
+    modes.add_argument(
+        "--resend-today",
+        action="store_true",
+        help="Send today's cached summary and PDF links without rerunning Ollama.",
+    )
+    modes.add_argument(
+        "--test-line-user",
+        metavar="USER_ID",
+        help="Send a short test message to exactly one LINE user ID.",
+    )
     args = parser.parse_args()
+
+    if args.test_line_user is not None:
+        settings.validate_line_delivery()
+        push_message(
+            args.test_line_user,
+            LINE_TEST_MESSAGE,
+            settings.line_channel_access_token,
+        )
+        logging.info("Sent a LINE test message to one user")
+        return
 
     report_date = datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
     state = ItemState(settings.database_path)
     try:
+        if args.resend_today:
+            _resend_today(settings, state, report_date)
+            return
+
         if args.send_prepared:
             _send_prepared_report(settings, state, report_date)
             return
+
+        if not args.dry_run and not args.prepare:
+            preparation = state.preparation(report_date)
+            if preparation is not None and preparation[0] in {"ready", "sent"}:
+                _resend_today(settings, state, report_date)
+                return
 
         prepared = _prepare_report(
             settings,

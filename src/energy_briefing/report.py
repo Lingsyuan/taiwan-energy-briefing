@@ -192,7 +192,7 @@ def create_pdf(
         Paragraph("TAIWAN ENERGY  /  DAILY BRIEF", kicker_style),
         Paragraph("台灣能源觀察", title_style),
         Paragraph(
-            f"{escape(report_date)}  台灣時間　|　中央官方資訊　|　涵蓋最近 7 日",
+            f"{escape(report_date)}  台灣時間　|　官方資訊與可信新聞　|　涵蓋最近 7 日",
             subtitle_style,
         ),
         Spacer(1, 13),
@@ -295,7 +295,7 @@ def create_pdf(
     if not items:
         story.append(
             Paragraph(
-                "最近 7 日內沒有新增符合能源關鍵字的中央官方項目。來源可能尚未更新，請查看原始網站。",
+                "最近 7 日內沒有新增符合能源關鍵字的項目。來源可能尚未更新，請查看原始網站。",
                 body_style,
             )
         )
@@ -305,7 +305,11 @@ def create_pdf(
         title = escape(item.title)
         if safe_url:
             title = f"<link href='{escape(safe_url, quote=True)}' color='#F2F6FC'>{title}</link>"
-        category_color = palette["gold"] if item.category == "政策公告" else palette["blue"]
+        category_color = (
+            palette["gold"]
+            if item.category in {"政策公告", "地方政策"}
+            else palette["blue"]
+        )
         details = [
             Paragraph(
                 f"<font color='{category_color.hexval()}'><b>{escape(item.category)}</b></font>"
