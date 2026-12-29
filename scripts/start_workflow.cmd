@@ -4,22 +4,35 @@ setlocal
 call "%~dp0start_ollama.cmd" --no-pause
 if errorlevel 1 goto failed
 
+schtasks /Query /TN "Taiwan Energy Briefing Prepare" >nul 2>&1
+if errorlevel 1 (
+    echo Preparation task "Taiwan Energy Briefing Prepare" was not found.
+    echo Register it first using the documented setup instructions.
+    goto failed
+)
+
 schtasks /Query /TN "Taiwan Energy Briefing" >nul 2>&1
 if errorlevel 1 (
-    echo Daily task "Taiwan Energy Briefing" was not found.
+    echo Delivery task "Taiwan Energy Briefing" was not found.
     echo Register it first using the documented setup instructions.
+    goto failed
+)
+
+schtasks /Change /TN "Taiwan Energy Briefing Prepare" /ENABLE >nul
+if errorlevel 1 (
+    echo Could not enable the preparation task.
     goto failed
 )
 
 schtasks /Change /TN "Taiwan Energy Briefing" /ENABLE >nul
 if errorlevel 1 (
-    echo Could not enable the daily task.
+    echo Could not enable the delivery task.
     goto failed
 )
 
 echo.
 echo Ollama is ready and the daily Taiwan Energy Briefing workflow is enabled.
-powershell.exe -NoProfile -Command "$info = Get-ScheduledTaskInfo -TaskName 'Taiwan Energy Briefing'; Write-Output ('Next run: ' + $info.NextRunTime)"
+powershell.exe -NoProfile -Command "$prepare = Get-ScheduledTaskInfo -TaskName 'Taiwan Energy Briefing Prepare'; $send = Get-ScheduledTaskInfo -TaskName 'Taiwan Energy Briefing'; Write-Output ('Next preparation: ' + $prepare.NextRunTime); Write-Output ('Next LINE delivery: ' + $send.NextRunTime)"
 echo This only enables the scheduled workflow; it does not send a report now.
 pause
 exit /b 0
