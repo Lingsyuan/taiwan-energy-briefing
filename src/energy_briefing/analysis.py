@@ -7,7 +7,7 @@ from energy_briefing.models import SourceItem
 
 def summarize(items: list[SourceItem], ollama_url: str, model: str) -> str:
     if not items:
-        return "今日監測時段內，未發現符合關鍵字的新增法規或新聞。"
+        return "最近 7 日內沒有新增符合能源關鍵字的法規或中央能源動態。"
 
     source_lines = []
     for index, item in enumerate(items, start=1):

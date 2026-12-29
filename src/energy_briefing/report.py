@@ -295,7 +295,7 @@ def create_pdf(
     if not items:
         story.append(
             Paragraph(
-                "最近 7 日沒有符合能源關鍵字的中央官方更新。來源可能尚未更新，請查看原始網站。",
+                "最近 7 日內沒有新增符合能源關鍵字的中央官方項目。來源可能尚未更新，請查看原始網站。",
                 body_style,
             )
         )

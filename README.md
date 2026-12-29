@@ -46,7 +46,9 @@ uv run python -m energy_briefing --dry-run
 uv run python -m energy_briefing
 ```
 
-成功後可執行 `scripts\register_task.ps1`，預設每天上午 7:30（本機時間）執行。任務需以互動登入使用者執行，Ollama 服務也必須可用。日誌寫入 `logs\agent.log`，已發布項目以 SQLite 記錄於 `data\seen.sqlite3`。
+成功後可執行 `scripts\register_task.ps1`，預設每天上午 8:00（本機時間）執行。任務需以互動登入使用者執行，Ollama 服務也必須可用。日誌寫入 `logs\agent.log`，已發布項目以 SQLite 記錄於 `data\seen.sqlite3`。
+
+同一天若已產生報告、之後重跑又沒有新項目，流程會保留原報告並略過重複 LINE 發送；新的一天即使沒有新項目，仍會產生清楚標示「本期無新增」的報告。
 
 ## LINE 計費與限制
 

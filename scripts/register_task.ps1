@@ -10,7 +10,7 @@ $action = New-ScheduledTaskAction `
     -Execute $python `
     -Argument "-m energy_briefing" `
     -WorkingDirectory $projectRoot
-$trigger = New-ScheduledTaskTrigger -Daily -At "7:30AM"
+$trigger = New-ScheduledTaskTrigger -Daily -At "8:00AM"
 $principal = New-ScheduledTaskPrincipal `
     -UserId "$env:USERDOMAIN\$env:USERNAME" `
     -LogonType Interactive `

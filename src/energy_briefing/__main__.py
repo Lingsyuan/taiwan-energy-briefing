@@ -10,9 +10,16 @@ from energy_briefing.analysis import summarize
 from energy_briefing.collectors import collect_law_notices, collect_rss_feed, is_recent
 from energy_briefing.config import Settings
 from energy_briefing.line import broadcast_report
+from energy_briefing.models import SourceItem
 from energy_briefing.publisher import publish_pdf
 from energy_briefing.report import create_pdf
 from energy_briefing.state import ItemState
+
+
+def _should_skip_duplicate_delivery(
+    new_items: list[SourceItem], report_path: Path, dry_run: bool
+) -> bool:
+    return not dry_run and not new_items and report_path.exists()
 
 
 def main() -> None:
@@ -57,8 +64,15 @@ def main() -> None:
     new_items = [item for item in current_items if not state.contains(item)]
     logging.info("Collected %d recent items; %d are new", len(current_items), len(new_items))
 
-    summary = summarize(new_items, settings.ollama_url, settings.ollama_model)
     pdf_path = settings.reports_path / f"{report_date}.pdf"
+    if _should_skip_duplicate_delivery(new_items, pdf_path, args.dry_run):
+        logging.info(
+            "No new items and today's report already exists; preserving it and skipping duplicate delivery"
+        )
+        state.close()
+        return
+
+    summary = summarize(new_items, settings.ollama_url, settings.ollama_model)
     create_pdf(pdf_path, report_date, summary, new_items)
     logging.info("Created PDF: %s", pdf_path)
 
