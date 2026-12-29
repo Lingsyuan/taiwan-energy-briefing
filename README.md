@@ -33,7 +33,6 @@ Copy-Item .env.example .env
 - `NEWS_FEEDS`：設定能源署、中央社及 Carbon Brief RSS；多個網址以分號分隔。
 - `NEWS_PAGES`：設定環境資訊中心與 IEA 官方新聞清單頁；多個網址以分號分隔。
 - `LINE_CHANNEL_ACCESS_TOKEN`：LINE Developers Console 的 channel access token。LINE API 不接受 PDF 檔案訊息，因此報告會放在公開 GitHub repository。LINE 訊息包含 GitHub PDF 預覽連結，以及可下載的原始 PDF 連結；下載連結請在外部瀏覽器開啟。
-- 新好友自動收到最近完成的報告需設定 `LINE_CHANNEL_SECRET`，並提供可由 LINE 連入的公開 HTTPS webhook。新好友事件會使用已儲存的 summary 與 PDF 連結回覆，不會再次呼叫 Ollama。
 - `GITHUB_TOKEN`、`GITHUB_REPOSITORY`：公開 repository 的上傳憑證及 `owner/repository`。
 - `OLLAMA_MODEL`：改成已下載的本機模型名稱。
 
@@ -68,26 +67,6 @@ uv run python -m energy_briefing --test-line-user Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 成功後可執行 `scripts\register_task.ps1`，預設每天上午 7:00 先抓資料、分析並產生 PDF，上午 8:00 再上傳及發送完整摘要到 LINE（本機時間）。若 8:00 時報告仍在產生，發送工作會等待準備完成後再送出。任務需以互動登入使用者執行，Ollama 服務也必須可用。日誌寫入 `logs\agent.log`，已發布項目以 SQLite 記錄於 `data\seen.sqlite3`。
 
 同一天若已產生報告、之後重跑又沒有新項目，流程會保留原報告並略過重複 LINE 發送；若當天有新項目，則更新同一份 PDF 並保留該日先前收錄的所有項目。新的一天即使沒有新項目，仍會產生清楚標示「本期無新增」的報告。
-
-## 新好友收到最近一份日報
-
-這個功能使用 LINE `follow` webhook 事件，將最近一份已成功發送的摘要、PDF 預覽連結及原始 PDF 下載連結，以單獨回覆傳給新好友；不會重新執行 Ollama。下載連結請在外部瀏覽器開啟。若尚無任何已完成報告，會回覆目前尚無日報的提示。
-
-未認證 LINE Official Account 無法使用好友 ID 清單 API 做本機輪詢，因此需自行提供公開 HTTPS 網址連到這台電腦。請先準備自有網域、可公開連線的 IP、路由器／防火牆轉發及與網域相符的 TLS 憑證，再於 `.env` 設定：
-
-- `LINE_CHANNEL_SECRET`：Messaging API channel secret；只存在本機 `.env`，不要提交或貼到聊天。
-- `WEBHOOK_HOST`、`WEBHOOK_PORT`：Webhook listener 綁定位址與連接埠，預設 `0.0.0.0:8443`。
-- `WEBHOOK_TLS_CERT_PATH`、`WEBHOOK_TLS_KEY_PATH`：TLS 憑證與私鑰檔案路徑。
-
-先在本機前景測試 listener：
-
-```powershell
-uv run python -m energy_briefing.webhook
-```
-
-公開 HTTPS URL 的路徑固定為 `/line/webhook`。完成網路與 TLS 設定後，將該 HTTPS URL 設定到 LINE Developers Console 的 Webhook URL、啟用 Use webhook 並執行 Verify。Listener 會驗證 LINE 簽章，只處理好友 follow 事件；Webhook server 必須持續運行，電腦關機或網路中斷時，新好友事件無法即時回覆。
-
-完成公開 HTTPS URL 與 LINE Console 驗證後，執行 `scripts\register_webhook_task.ps1`，讓 listener 在登入 Windows 時自動啟動。之後 `scripts\start_workflow.cmd` 也會啟用已註冊的 webhook task。若尚未準備好憑證與網路轉發，先不要註冊或啟用此 task。
 
 ## LINE 計費與限制
 

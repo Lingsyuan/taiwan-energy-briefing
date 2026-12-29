@@ -2,7 +2,7 @@ import unittest
 import json
 from unittest.mock import patch
 
-from energy_briefing.line import format_report_message, push_message, reply_report
+from energy_briefing.line import format_report_message, push_message
 
 
 class LineMessageTests(unittest.TestCase):
@@ -40,36 +40,6 @@ class LineMessageTests(unittest.TestCase):
                 "https://example.tw/preview.pdf",
                 "https://example.tw/report.pdf",
             )
-
-    def test_reply_uses_the_same_complete_message_as_broadcast(self) -> None:
-        summary = "完整摘要"
-        preview_url = (
-            "https://github.com/owner/repository/blob/main/reports/2026-12-29.pdf"
-        )
-        raw_url = (
-            "https://raw.githubusercontent.com/owner/repository/main/"
-            "reports/2026-12-29.pdf"
-        )
-
-        with patch("energy_briefing.line.urlopen") as urlopen:
-            reply_report(
-                "reply-token", summary, preview_url, raw_url, "channel-token"
-            )
-
-        request = urlopen.call_args.args[0]
-        self.assertEqual(
-            request.full_url, "https://api.line.me/v2/bot/message/reply"
-        )
-        self.assertEqual(
-            request.headers["Authorization"], "Bearer channel-token"
-        )
-        body = json.loads(request.data.decode("utf-8"))
-        self.assertEqual(body["replyToken"], "reply-token")
-        self.assertEqual(
-            body["messages"][0]["text"],
-            format_report_message(summary, preview_url, raw_url),
-        )
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -15,27 +15,6 @@ def format_report_message(summary: str, preview_url: str, raw_url: str) -> str:
     return message
 
 
-def reply_message(reply_token: str, text: str, channel_access_token: str) -> None:
-    payload = json.dumps(
-        {
-            "replyToken": reply_token,
-            "messages": [{"type": "text", "text": text}],
-        },
-        ensure_ascii=False,
-    ).encode("utf-8")
-    request = Request(
-        "https://api.line.me/v2/bot/message/reply",
-        data=payload,
-        headers={
-            "Authorization": f"Bearer {channel_access_token}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-    with urlopen(request, timeout=30):
-        pass
-
-
 def push_message(user_id: str, text: str, channel_access_token: str) -> None:
     if not user_id:
         raise ValueError("A LINE user ID is required for a targeted push message.")
@@ -58,20 +37,6 @@ def push_message(user_id: str, text: str, channel_access_token: str) -> None:
     )
     with urlopen(request, timeout=30):
         pass
-
-
-def reply_report(
-    reply_token: str,
-    summary: str,
-    preview_url: str,
-    raw_url: str,
-    channel_access_token: str,
-) -> None:
-    reply_message(
-        reply_token,
-        format_report_message(summary, preview_url, raw_url),
-        channel_access_token,
-    )
 
 
 def broadcast_report(

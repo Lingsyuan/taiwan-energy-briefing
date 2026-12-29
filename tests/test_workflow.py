@@ -19,15 +19,10 @@ class WorkflowTests(unittest.TestCase):
                 ollama_url="http://127.0.0.1:11434",
                 ollama_model="qwen2.5:7b",
                 line_channel_access_token="line-token",
-                line_channel_secret="",
                 github_token="",
                 github_repository="owner/repository",
                 github_branch="main",
                 github_reports_path="reports",
-                webhook_host="127.0.0.1",
-                webhook_port=8443,
-                webhook_tls_cert_path=None,
-                webhook_tls_key_path=None,
                 database_path=root / "state.sqlite3",
                 reports_path=root / "reports",
             )
@@ -153,39 +148,6 @@ class WorkflowTests(unittest.TestCase):
             state.mark_preparation_sent(report.report_date)
             self.assertEqual(state.preparation(report.report_date)[0], "sent")
             state.close()
-
-    def test_latest_prepared_report_returns_latest_ready_or_sent_report(self) -> None:
-        item = SourceItem(
-            title="能源署公告",
-            url="https://example.tw/notice",
-            source="能源署",
-            category="政策公告",
-        )
-        old_report = PreparedReport(
-            report_date="2026-12-28",
-            summary="昨天摘要",
-            current_items=[item],
-            report_items=[item],
-        )
-        latest_report = PreparedReport(
-            report_date="2026-12-29",
-            summary="今天摘要",
-            current_items=[item],
-            report_items=[item],
-        )
-        with TemporaryDirectory() as directory:
-            state = ItemState(Path(directory) / "state.sqlite3")
-            state.begin_preparation(old_report.report_date)
-            state.save_prepared_report(old_report)
-            state.mark_preparation_sent(old_report.report_date)
-            state.begin_preparation(latest_report.report_date)
-            state.save_prepared_report(latest_report)
-
-            self.assertEqual(state.latest_prepared_report(), old_report)
-            state.mark_preparation_sent(latest_report.report_date)
-            self.assertEqual(state.latest_prepared_report(), latest_report)
-            state.close()
-
 
 if __name__ == "__main__":
     unittest.main()
